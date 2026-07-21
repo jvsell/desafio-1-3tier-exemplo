@@ -1,0 +1,24 @@
+# Node
+node_modules/
+npm-debug.log*
+
+# Env / segredos
+.env
+*.env
+!.env.example
+
+# Terraform
+infra/.terraform/
+infra/.terraform.lock.hcl
+*.tfstate
+*.tfstate.*
+*.tfvars
+!*.tfvars.example
+crash.log
+
+# SO / editor
+.DS_Store
+.vscode/
+
+# backend config real (bucket da conta)
+infra/backend.hcl

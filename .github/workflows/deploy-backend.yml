@@ -1,0 +1,65 @@
+name: Deploy Backend
+
+on:
+  push:
+    branches: [main]
+    paths:
+      - "backend/**"
+      - ".github/workflows/deploy-backend.yml"
+  workflow_dispatch:
+
+permissions:
+  id-token: write
+  contents: read
+
+env:
+  AWS_REGION: us-east-1
+
+jobs:
+  deploy:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Configure AWS credentials (OIDC)
+        uses: aws-actions/configure-aws-credentials@v4
+        with:
+          role-to-assume: ${{ secrets.AWS_ROLE_ARN }}
+          aws-region: ${{ env.AWS_REGION }}
+
+      - uses: hashicorp/setup-terraform@v3
+        with:
+          terraform_version: "1.10.5"
+          terraform_wrapper: false
+
+      - name: Ler outputs do Terraform
+        id: tf
+        working-directory: infra
+        run: |
+          terraform init -backend-config="bucket=${{ secrets.TF_STATE_BUCKET }}"
+          echo "bucket=$(terraform output -raw artifacts_bucket)" >> "$GITHUB_OUTPUT"
+          echo "app=$(terraform output -raw codedeploy_app_name)" >> "$GITHUB_OUTPUT"
+          echo "group=$(terraform output -raw codedeploy_deployment_group)" >> "$GITHUB_OUTPUT"
+
+      # Empacota SÓ o backend (appspec.yml precisa estar na raiz do bundle).
+      - name: Empacotar e enviar revision ao S3
+        id: push
+        run: |
+          KEY="backend/${GITHUB_SHA}.zip"
+          aws deploy push \
+            --application-name "${{ steps.tf.outputs.app }}" \
+            --s3-location "s3://${{ steps.tf.outputs.bucket }}/${KEY}" \
+            --source backend
+          echo "key=${KEY}" >> "$GITHUB_OUTPUT"
+
+      - name: Criar deployment no CodeDeploy
+        run: |
+          DEPLOYMENT_ID=$(aws deploy create-deployment \
+            --application-name "${{ steps.tf.outputs.app }}" \
+            --deployment-group-name "${{ steps.tf.outputs.group }}" \
+            --s3-location bucket="${{ steps.tf.outputs.bucket }}",key="${{ steps.push.outputs.key }}",bundleType=zip \
+            --file-exists-behavior OVERWRITE \
+            --query 'deploymentId' --output text)
+          echo "Deployment iniciado: $DEPLOYMENT_ID"
+          aws deploy wait deployment-successful --deployment-id "$DEPLOYMENT_ID"
+          echo "Deploy concluído com sucesso."

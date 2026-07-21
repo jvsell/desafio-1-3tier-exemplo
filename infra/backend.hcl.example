@@ -1,0 +1,4 @@
+# Copie para backend.hcl e preencha com o SEU bucket de state.
+# Uso: terraform init -backend-config=backend.hcl
+bucket = "SEU-BUCKET-DE-TFSTATE"
+region = "us-east-1"

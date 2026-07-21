@@ -1,0 +1,5 @@
+# Na pipeline, db_password vem de um secret (TF_VAR_db_password).
+# Para rodar local, copie para terraform.tfvars e preencha. NÃO comite o .tfvars real.
+aws_region   = "us-east-1"
+project_name = "contatos-3tier"
+db_password  = "TroqueEstaSenhaForte123!"
