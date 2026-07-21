@@ -20,6 +20,12 @@ Aplicação de exemplo em **arquitetura de 3 camadas** na AWS, provisionada por 
    EC2 privadas → internet via NAT Gateway (agentes, pacotes)
 ```
 
+## Diagrama da arquitetura
+
+O diagrama editável (ícones oficiais AWS) está em [`docs/arquitetura.drawio`](docs/arquitetura.drawio).
+Abra em [app.diagrams.net](https://app.diagrams.net) (*Open Existing Diagram*) ou no VS Code com a
+extensão *Draw.io Integration*.
+
 ## Camadas
 
 | Tier | Serviço AWS | Tecnologia | Segurança |
